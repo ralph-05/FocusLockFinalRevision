@@ -12,6 +12,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.focuslock2.R
 
 class AppBlockerOverlayService : Service() {
     private var windowManager: WindowManager? = null
@@ -41,7 +42,14 @@ class AppBlockerOverlayService : Service() {
                 textSize = 22f
             }
             val pkgText = TextView(context).apply {
-                text = blockedPackage ?: ""
+                val label = try {
+                    val pm = packageManager
+                    val ai = pm.getApplicationInfo(blockedPackage ?: "", 0)
+                    pm.getApplicationLabel(ai).toString()
+                } catch (_: Exception) {
+                    blockedPackage ?: ""
+                }
+                text = label
                 setTextColor(0xFFFFFFFF.toInt())
                 textSize = 14f
             }
@@ -89,13 +97,13 @@ class AppBlockerOverlayService : Service() {
     }
 
     private fun startCountdown() {
-        val pkg = blockedPackage ?: return
+        val pkg = blockedPackage
         handler = android.os.Handler(android.os.Looper.getMainLooper())
         updateRunnable = Runnable {
-            val until = Storage.getBlockedUntil(this)[pkg]
+            val until = if (pkg == null) null else Storage.getBlockedUntil(this)[pkg]
             val now = System.currentTimeMillis()
             val remaining = if (until != null) until - now else Long.MAX_VALUE
-            if (until != null && remaining <= 0) {
+            if (until != null && remaining <= 0L) {
                 stopSelf()
                 return@Runnable
             }
@@ -111,6 +119,9 @@ class AppBlockerOverlayService : Service() {
             handler?.postDelayed(updateRunnable!!, 1000)
         }
         handler?.post(updateRunnable!!)
+        handler?.postDelayed({
+            try { stopSelf() } catch (_: Exception) {}
+        }, 10_000L)
     }
 
     private fun stopCountdown() {

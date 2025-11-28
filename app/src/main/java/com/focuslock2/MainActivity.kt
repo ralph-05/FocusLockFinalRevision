@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.focuslock2.ui.theme.FocusLock2Theme
 import android.content.Intent
+import android.content.SharedPreferences
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,10 +31,23 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ChildHome() {
     val context = LocalContext.current
+    val pm = context.packageManager
     val tasksState = remember { mutableStateOf(Storage.getTasks(context)) }
     val lockedAppsState = remember { mutableStateOf(Storage.getLockedApps(context)) }
     val completedState = remember { mutableStateOf(Storage.getLogs(context)) }
     val requirePinState = remember { mutableStateOf(Storage.getRequirePin(context)) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            when (key) {
+                "tasks" -> tasksState.value = Storage.getTasks(context)
+                "locked_apps" -> lockedAppsState.value = Storage.getLockedApps(context)
+                "completion_logs" -> completedState.value = Storage.getLogs(context)
+                "require_pin" -> requirePinState.value = Storage.getRequirePin(context)
+            }
+        }
+        Storage.registerPrefsListener(context, listener)
+        onDispose { Storage.unregisterPrefsListener(context, listener) }
+    }
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Text("Tasks", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
@@ -52,7 +66,8 @@ fun ChildHome() {
                         tasksState.value = updated
                         Storage.setTasks(context, updated)
                         val timestamp = System.currentTimeMillis()
-                        Storage.addLog(context, "$timestamp: $task — Completed")
+                        val formatted = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(timestamp))
+                        Storage.addLog(context, "$formatted: $task — Completed")
                         completedState.value = Storage.getLogs(context)
                     }
                 }) { Text(if (requirePinState.value) "Complete (PIN)" else "Complete") }
@@ -64,7 +79,13 @@ fun ChildHome() {
         if(lockedAppsState.value.isEmpty()) {
             Text("None")
         } else {
-            lockedAppsState.value.forEach { pkg -> Text(pkg) }
+            lockedAppsState.value.forEach { pkg ->
+                val label = try {
+                    val ai = pm.getApplicationInfo(pkg, 0)
+                    pm.getApplicationLabel(ai).toString()
+                } catch (_: Exception) { pkg }
+                Text(label)
+            }
         }
         Spacer(modifier = Modifier.height(24.dp))
         Text("Completed", style = MaterialTheme.typography.titleMedium)
@@ -79,6 +100,6 @@ fun ChildHome() {
             context.startActivity(Intent(context, VerifyAccessActivity::class.java))
         }, modifier = Modifier.fillMaxWidth()) { Text("Settings") }
 
-        
+
     }
 }

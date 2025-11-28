@@ -34,8 +34,15 @@ class SetTasksActivity : ComponentActivity() {
                 Button(modifier = Modifier.fillMaxWidth(), onClick = {
                     if (taskText.isNotBlank()) {
                         tasks.add(taskText)
+                        Storage.setTasks(this@SetTasksActivity, tasks.toList())
+                        val ts = System.currentTimeMillis()
+                        val formatted = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ts))
+                        Storage.addLog(this@SetTasksActivity, "$formatted: $taskText — Incomplete")
                         Toast.makeText(this@SetTasksActivity, "Task Added", Toast.LENGTH_SHORT).show()
                         taskText = ""
+                        val i = android.content.Intent(this@SetTasksActivity, MainActivity::class.java)
+                        i.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(i)
                     }
                 }) { Text("+ ADD TASK") }
 

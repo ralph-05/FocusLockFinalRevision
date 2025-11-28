@@ -12,17 +12,15 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"/>
 
-    <!-- FIX 1: Set explicit height to 48dp to resolve the 'Touch target size too small' error -->
     <EditText
         android:id="@+id/editEmail"
         android:hint="@string/verify_access_parent_email_hint"
         android:inputType="textEmailAddress"
         android:autofillHints="emailAddress"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="12dp"/>
 
-    <!-- FIX 2 REVERSED: Set width back to match_parent to achieve full-width buttons as shown in the image -->
     <Button
         android:id="@+id/btnDone"
         android:text="@string/done"

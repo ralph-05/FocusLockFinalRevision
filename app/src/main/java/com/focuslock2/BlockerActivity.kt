@@ -30,6 +30,11 @@ class BlockerActivity : ComponentActivity() {
 @Composable
 fun BlockerScreen(pkg: String) {
     val context = LocalContext.current
+    val appLabel = try {
+        val pm = context.packageManager
+        val ai = pm.getApplicationInfo(pkg, 0)
+        pm.getApplicationLabel(ai).toString()
+    } catch (_: Exception) { pkg }
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -37,7 +42,7 @@ fun BlockerScreen(pkg: String) {
     ) {
         Text(text = context.getString(R.string.access_denied), style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(pkg)
+        Text(appLabel)
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = {
             val i = Intent(context, MainActivity::class.java)

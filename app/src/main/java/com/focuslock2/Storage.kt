@@ -95,4 +95,12 @@ object Storage {
             putBoolean(KEY_REQUIRE_PIN, value)
         }
     }
+
+    fun registerPrefsListener(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs(context).registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun unregisterPrefsListener(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs(context).unregisterOnSharedPreferenceChangeListener(listener)
+    }
 }

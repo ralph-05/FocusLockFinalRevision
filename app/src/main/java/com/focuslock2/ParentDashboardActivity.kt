@@ -89,6 +89,7 @@ class ParentDashboardActivity : ComponentActivity() {
         val apps = remember {
             val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             pm.queryIntentActivities(launcherIntent, 0)
+                .filter { it.activityInfo.packageName != context.packageName }
                 .sortedBy { it.loadLabel(pm).toString() }
         }
 
@@ -113,18 +114,21 @@ class ParentDashboardActivity : ComponentActivity() {
                 OutlinedTextField(
                     value = manualPkg,
                     onValueChange = { manualPkg = it },
-                    label = { Text("Package name") },
+                    label = { Text("App name or package") },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(onClick = {
                     if (manualPkg.isNotBlank()) {
-                        selectedApps = selectedApps + manualPkg
+                        val match = apps.firstOrNull { it.loadLabel(pm).toString().equals(manualPkg, true) }
+                            ?: apps.firstOrNull { it.loadLabel(pm).toString().contains(manualPkg, true) }
+                        val toAdd = match?.activityInfo?.packageName ?: manualPkg
+                        selectedApps = selectedApps + toAdd
                         Storage.setLockedApps(context, selectedApps)
                         manualPkg = ""
                     }
                     showLockedDialog = true
-                }) { Text("Lock Package") }
+                }) { Text("Lock App") }
             }
             if (showLockedDialog) {
                 AlertDialog(
@@ -133,7 +137,15 @@ class ParentDashboardActivity : ComponentActivity() {
                         Button(onClick = { showLockedDialog = false }) { Text(stringResource(R.string.done)) }
                     },
                     title = { Text(stringResource(R.string.apps_locked_title)) },
-                    text = { Text(selectedApps.sorted().joinToString("\n")) }
+                    text = {
+                        val names = selectedApps.sorted().map { pkg ->
+                            try {
+                                val ai = pm.getApplicationInfo(pkg, 0)
+                                pm.getApplicationLabel(ai).toString()
+                            } catch (_: Exception) { pkg }
+                        }
+                        Text(names.joinToString("\n"))
+                    }
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -320,7 +332,13 @@ class ParentDashboardActivity : ComponentActivity() {
                     if (newTask.isNotBlank()) {
                         tasks.add(newTask)
                         Storage.setTasks(context, tasks.toList())
+                        val ts = System.currentTimeMillis()
+                        val formatted = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ts))
+                        Storage.addLog(context, "$formatted: $newTask — Incomplete")
                         newTask = ""
+                        val i = Intent(context, MainActivity::class.java)
+                        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(i)
                     }
                 }, modifier = Modifier.padding(start = 8.dp)) {
                     Text("Add")
